@@ -1,0 +1,27 @@
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Private configuration
+.env
+.env.*
+
+# Agent data
+memory/
+workspace/
+logs/
+*.db
+*.sqlite3
+
+# Editor configuration
+.vscode/
+
+# Local credentials and agent configuration
+.aws/
+.codex/
+.agents/
+assignments/
+*.db-*
+*.sqlite3-*
