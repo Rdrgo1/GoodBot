@@ -7,6 +7,11 @@ programs and tests in a sandbox, and shows you every step it takes.
 
 ![GoodBot working on a project](docs/screenshots/project.png)
 
+*Real capture (Xvfb, qwen3:1.7b on CPU). The small model keeps breaking its own
+test file; every tool call, failure and syntax warning is visible in the
+transcript and the Activity panel. More: [chat](docs/screenshots/chat.png),
+[Git diff panel](docs/screenshots/diff.png).*
+
 ## Philosophy
 
 - **Local first.** Models, conversations, memories and projects stay on your
@@ -181,7 +186,7 @@ tests skip when Bubblewrap cannot run. See
 
 - [Architecture](docs/ARCHITECTURE.md): modules, data flow and design decisions
 - [History](docs/HISTORY.md): how GoodBot got here, and what v0.1.0 measured
-- [Acceptance report](docs/ACCEPTANCE.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+- [Acceptance report](docs/ACCEPTANCE.md) · [Release notes](docs/RELEASE_NOTES_1.0.0.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 ## Credits
 
