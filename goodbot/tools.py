@@ -45,7 +45,8 @@ TOOL_SPECS = {
     "run_tests": ("Run the project's test suite and return the result. Without a command the test runner "
                   "is detected automatically (unittest, pytest, npm, make, cargo, go).",
                   {"command": ("string", False, "Optional explicit test command.")}, "command"),
-    "save_memory": ("Store a short fact about the user or their preferences for future conversations.",
+    "save_memory": ("Store one short fact about the user for future conversations. Use it only when the "
+                    "user explicitly asks you to remember something; never to store answers or explanations.",
                     {"text": ("string", True, "The fact to remember, one sentence.")}, "memory"),
 }
 

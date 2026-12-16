@@ -25,6 +25,8 @@ from .tools import CHAT_TOOLS, TOOL_SPECS, ToolError, Workspace, schemas, usage,
 MAX_INVALID_CALLS = 4  # consecutive malformed calls before GoodBot stops the task
 MAX_REPEATS = 3  # identical consecutive calls before GoodBot stops a loop
 MAX_MEMORY_PROMPT_CHARS = 4000
+MAX_TOKENS_PER_ROUND = 4096  # num_predict: stops a degenerate, endless generation
+PROGRESS_SECONDS = 0.5  # how often streaming progress is reported to the interface
 MAX_NUDGES = 1  # automatic "continue" reminders per request (small models often stop early)
 NUDGE_FAILED = ("[GoodBot] Your last action failed. Continue: fix the problem with the tools and try again. "
                 "If you cannot fix it, explain why.")
@@ -191,12 +193,14 @@ class Agent:
         messages = self._context()
         tools = schemas(self.tool_names) if use_tools else None
         generation = client.chat(model, messages, tools=tools, think=self.config.think,
-                                 options={"num_ctx": self.config.context_tokens})
+                                 options={"num_ctx": self.config.context_tokens,
+                                          "num_predict": MAX_TOKENS_PER_ROUND})
         self._generation = generation
         if self.cancel_event.is_set():
             generation.cancel()
         content, thinking, calls = [], [], []
         tokens = 0
+        last_progress = time.monotonic()
         self.emit("assistant_start", {"model": model})
         for chunk in generation:
             message = chunk.get("message") or {}
@@ -209,7 +213,12 @@ class Agent:
             if message.get("tool_calls"):
                 calls.extend(message["tool_calls"])
             tokens += 1
+            if time.monotonic() - last_progress >= PROGRESS_SECONDS:
+                last_progress = time.monotonic()
+                self.emit("stats", {"text": f"{model}: {tokens} tokens received"})
             if chunk.get("done"):
+                if chunk.get("done_reason") == "length":
+                    self._note(f"The reply reached the {MAX_TOKENS_PER_ROUND}-token limit for one round and was cut.")
                 tokens = chunk.get("eval_count", tokens)
                 seconds = (chunk.get("eval_duration") or 0) / 1e9
                 rate = f", {tokens / seconds:.1f} tokens/s" if seconds else ""

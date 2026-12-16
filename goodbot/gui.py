@@ -328,8 +328,21 @@ class App:
             "<Control-b>": lambda: (self.show_side.set(not self.show_side.get()), self.toggle_side()),
             "<F5>": self.check_ollama, "<Escape>": self.stop,
         }
+        def make_handler(action):
+            def handler(event):
+                # Only the main window: Esc in the Memory window must close it, not stop a task.
+                # A widget that no longer exists belongs to a dialog that just closed itself.
+                try:
+                    if event.widget.winfo_toplevel() is not self.root:
+                        return None
+                except (AttributeError, tk.TclError):
+                    return None
+                action()
+                return "break"
+            return handler
+
         for sequence, action in shortcuts.items():
-            handler = lambda event, action=action: (action(), "break")[1]
+            handler = make_handler(action)
             self.root.bind_all(sequence, handler)
             # Text widgets have Emacs-style class bindings (Ctrl+D deletes, Ctrl+T transposes,
             # Ctrl+O inserts a line...). A widget binding that returns "break" runs first and

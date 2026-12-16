@@ -187,6 +187,19 @@ class GuiTests(TempHome):
             self.pump(0.3)
         self.assertEqual(app.input.get("1.0", "end-1c"), "keep this text")
 
+    def test_escape_in_memory_window_does_not_stop_a_task(self):
+        app = self.start([{"content": " ".join(["token"] * 300)}], delay=0.03)
+        self.send("talk")
+        self.pump(0.5)
+        window = gui.MemoryWindow(self.root, self.store, app.font)
+        window.listbox.focus_force()
+        self.root.update()
+        window.listbox.event_generate("<Escape>")
+        self.pump(0.3)
+        self.assertIsNotNone(app.agent, "Esc in the Memory window stopped the task")
+        app.stop()
+        self.wait_idle(5)
+
     def test_resize_keeps_layout_usable(self):
         app = self.start()
         for geometry in ("800x500", "1920x1080", "760x480"):
