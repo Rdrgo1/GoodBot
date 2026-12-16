@@ -2,7 +2,8 @@
 
 ## 1.0.0 — 2026-12-16
 
-First stable release, and the end of this development cycle. GoodBot was
+"The People's Workforce". First stable release; it completes the original
+development cycle and starts maintenance-oriented development. GoodBot was
 rebuilt around a small, working core; see [docs/HISTORY.md](docs/HISTORY.md)
 for why.
 

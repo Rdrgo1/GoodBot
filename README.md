@@ -1,9 +1,20 @@
-# GoodBot
+# GoodBot — The People's Workforce
 
-GoodBot is a small personal assistant for your Linux desktop. It talks to local
-models through [Ollama](https://ollama.com), remembers what you tell it to
-remember, and can work on software projects: it reads and writes files, runs
-programs and tests in a sandbox, and shows you every step it takes.
+**Built locally. Runs locally. Belongs to the user.**
+
+GoodBot is a lightweight, local-first, open-source AI assistant for the Linux
+desktop, built around user autonomy, privacy, accessibility and independence
+from paid cloud services. It talks to local models through
+[Ollama](https://ollama.com), remembers what you tell it to remember, and can
+work on software projects: it reads and writes files, runs programs and tests
+in a sandbox, and shows you every step it takes.
+
+GoodBot does not try to compete with Claude, Codex or other commercial
+assistants. It is a personal companion with persistent memory, local models,
+project management and practical computer tools.
+
+**Status:** version 1.0.0 completes the original development cycle. GoodBot is
+maintained; future changes are made when there is a concrete reason for them.
 
 ![GoodBot working on a project](docs/screenshots/project.png)
 
@@ -37,6 +48,21 @@ transcript and the Activity panel. More: [chat](docs/screenshots/chat.png),
 | Git | Status, diff (including new files), log and commit from the Git menu or panel |
 | Recovery | Invalid or malformed tool calls are returned to the model as errors it can correct; crashes, timeouts and failed programs are reported, never hidden |
 
+### Verified and experimental
+
+**Verified** by the automated test suite and by live runs with qwen3 models
+(see [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)): installation, the desktop
+window and terminal mode, streaming chat and stopping it, memory, conversation
+history across restarts, independent projects, creating files, running
+programs and tests, recovering from invalid tool calls and failed programs,
+Git inspection, and clear errors when Ollama is unavailable.
+
+**Experimental:** autonomous application development. GoodBot gives the model
+the tools and reports every step honestly, but whether a multi-file task
+succeeds depends on the model. In the acceptance run neither qwen3:8b nor
+qwen3:1.7b (on CPU) completed a small to-do application, and single-file edits
+sometimes needed a retry. Review the diff before you commit anything.
+
 ## Requirements
 
 - Linux (developed on Linux Mint 22 / Ubuntu 24.04). Python 3.10 or newer.
@@ -69,6 +95,14 @@ It installs no Python packages and needs no root. `./install.sh --uninstall`
 removes the program and keeps your data.
 
 To run without installing: `python3 -m goodbot` from the repository folder.
+
+If `goodbot` is not found after installing, log out and back in (Linux Mint and
+Ubuntu add `~/.local/bin` to `PATH` at login once the folder exists), or run
+`~/.local/bin/goodbot`.
+
+Other distributions: install Python 3.10+, Tk for Python (`python3-tkinter` on
+Fedora, `tk` on Arch), `bubblewrap`, `git` and Ollama with your package
+manager, then run `./install.sh` the same way.
 
 ## Run
 
@@ -109,6 +143,18 @@ exit code. Then you can:
 - review: Git > Diff (Ctrl+D) shows all changes, including new files;
 - accept: Git > Commit All;
 - ask for corrections: reply in the same conversation.
+
+**Terminal mode.** `goodbot --cli` uses the same conversations, memories and
+projects as the window. Type a message to chat, or use commands: `/models`,
+`/model NAME`, `/projects`, `/project NAME` (creates it if missing), `/chat`,
+`/new`, `/history`, `/open ID`, `/memory`, `/remember TEXT`, `/forget ID`,
+`/status`, `/diff`, `/log`, `/commit MESSAGE`, `/quit`. Ctrl+C stops a
+running answer. Commands that need approval are confirmed at the prompt.
+
+**Ollama.** GoodBot talks to Ollama over its local HTTP API
+(`http://127.0.0.1:11434` by default; another machine can be set in Settings).
+The model list comes from Ollama (F5 refreshes it). Models without tool support
+still chat; project work needs a tool-capable model.
 
 **Approvals.** Settings > Approval chooses what needs confirmation:
 
@@ -153,8 +199,13 @@ Tools > Settings (Ctrl+,) or `~/.config/goodbot/config.json`:
   `pip install` or `npm install` must be run by you in a terminal.
 - Programs run by the agent must exit on their own. Servers, GUIs and
   interactive programs are killed at the timeout.
-- Path checks protect against mistakes, not against a hostile process already
-  running as your user. Use GoodBot on projects you trust.
+- The sandbox reduces risk; it is not a security guarantee. Bubblewrap hides
+  your home folder and blocks network access for commands, but it shares the
+  kernel with your system, and path checks protect against mistakes, not
+  against a hostile process already running as your user. Without Bubblewrap,
+  commands run with your normal permissions (always after approval). Use
+  GoodBot on projects you trust and review what it does. See
+  [SECURITY.md](SECURITY.md).
 - One request runs at a time. Switching conversations is disabled while a
   request runs.
 - The GUI has been tested with Tk 8.6 on X11 (Xvfb with Openbox) and in a

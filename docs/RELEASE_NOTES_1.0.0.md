@@ -1,10 +1,18 @@
-# GoodBot 1.0.0 — release notes
+# GoodBot v1.0.0 — The People's Workforce
 
-GoodBot 1.0.0 is a small desktop assistant for Linux that talks to local
-models through Ollama. It closes this development cycle. The v0.1.0
-"workforce" (job journal, specialist bots, Academy, benchmarks) was replaced
-by one agent loop, a Tkinter window and about 3,100 lines of standard-library
-Python.
+**Built locally. Runs locally. Belongs to the user.**
+
+GoodBot is a lightweight, local-first, open-source AI assistant for the Linux
+desktop, built around user autonomy, privacy, accessibility and independence
+from paid cloud services. It is not meant to compete with Claude or Codex: it
+is a personal companion with persistent memory, local models, project
+management and practical computer tools. No account, subscription, telemetry
+or cloud API is needed.
+
+Version 1.0.0 completes GoodBot's original development cycle and starts
+maintenance-oriented development. The v0.1.0 "workforce" (job journal,
+specialist bots, Academy, benchmarks) was replaced by one agent loop, a
+classic Tkinter window and about 3,100 lines of standard-library Python.
 
 ## What you get
 
@@ -19,6 +27,20 @@ Python.
 - A summary after each task (files, commands, exit codes, diff stat), and Git
   status, diff, log and commit. GoodBot never pushes.
 
+## Verified and experimental
+
+Verified by 65 automated tests and live runs with qwen3 models: install, the
+window and terminal mode, streaming chat and stopping it, memory, history
+across restarts, independent projects, creating files, running programs and
+tests, recovering from invalid tool calls and failed programs, Git
+inspection, and clear errors when Ollama is down. The owner also tested the
+release on a Linux Mint workstation.
+
+Experimental: autonomous application development. Success depends on the
+model. In the acceptance run, small models on CPU did not complete a small
+multi-file application, and single-file edits sometimes needed a retry.
+Always review the diff before committing.
+
 ## Requirements
 
 Linux with Python 3.10+, Tk (`python3-tk`), Git, Bubblewrap (recommended) and
@@ -28,9 +50,11 @@ are needed.
 ## Install
 
 ```sh
+sudo apt install python3-tk bubblewrap git      # Linux Mint / Ubuntu / Debian
+curl -fsSL https://ollama.com/install.sh | sh && ollama pull qwen3:8b
 git clone https://github.com/Rdrgo1/GoodBot.git
 cd GoodBot && ./install.sh
-goodbot
+goodbot                                          # or: goodbot --cli
 ```
 
 ## Known limitations
@@ -41,6 +65,9 @@ goodbot
   [ACCEPTANCE.md](ACCEPTANCE.md).
 - The GUI was tested with Xvfb and Openbox, not on Cinnamon or Wayland. It
   was not tested on a GPU.
+- The Bubblewrap sandbox reduces risk but is not a security guarantee; it
+  shares the kernel with your system. Without Bubblewrap, every command asks
+  for approval and runs with your normal permissions. See SECURITY.md.
 - Commands run by the agent have no network access and must exit on their
   own. Servers and GUI programs are stopped at the timeout.
 - One request runs at a time.
