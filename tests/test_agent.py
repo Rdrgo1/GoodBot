@@ -95,6 +95,9 @@ class AgentTests(TempHome):
             self.assertEqual(agent.run("x"), "finished")
         self.assertIn("arrived empty", " ".join(d["text"] for k, d in self.events if k == "note"))
         self.assertIn("could not be used", fake.requests[1]["messages"][-1]["content"])
+        # Ollama can drop a tool call when thinking is off; the retry turns thinking on.
+        self.assertFalse(fake.requests[0]["think"])
+        self.assertTrue(fake.requests[1]["think"])
 
     def test_too_many_invalid_calls_stop_the_task(self):
         script = [{"tool_calls": [(f"nope{i}", {})]} for i in range(6)]

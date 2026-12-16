@@ -112,7 +112,9 @@ def main():
         cid = store.create_conversation("New task", project=project)
         run(cid, "Edit greet.py so greet(name) returns 'Hi, <name>!' instead of 'Hello, <name>!'. Keep the rest.")
         text = (project / "greet.py").read_text() if (project / "greet.py").exists() else ""
-        record(9, "Edit an existing file", "Hi, " in text and "Hello, " not in text, f"{text[:120]!r}")
+        out = subprocess.run([sys.executable, "greet.py"], cwd=project, capture_output=True, text=True) if text else None
+        record(9, "Edit an existing file", "Hello, " not in text and bool(out) and out.stdout.strip() == "Hi, World!",
+               f"output={out.stdout.strip() if out else None!r}; {text[:100]!r}")
     if project and want(10):
         cid = store.create_conversation("New task", project=project)
         run(cid, "Run greet.py with python3 and tell me exactly what it printed.")

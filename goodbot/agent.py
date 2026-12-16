@@ -71,6 +71,7 @@ class Agent:
         self._last_failed = False  # did the most recent tool step fail?
         self._tools_used = False  # has any tool call been made in this request?
         self._last_tokens = 0  # tokens the model generated in the latest round
+        self._think = config.think  # may be switched on for this request, see _loop
         conversation = store.conversation(conversation_id)
         if conversation is None:
             raise ValueError("Conversation does not exist.")
@@ -151,11 +152,16 @@ class Agent:
             self.emit("assistant_done", {"content": visible, "has_calls": bool(calls)})
 
             if not problem and not calls and not visible.strip():
-                # Seen with qwen3:8b: tokens were generated, but Ollama's tool-call parser
-                # dropped them and the reply arrived empty. Say so and ask again.
+                # Seen with qwen3:8b on Ollama 0.40: with thinking off, a tool call whose
+                # arguments contain a tag-like string such as "<name>" is dropped by
+                # Ollama's parser and the reply arrives empty. The thinking-mode parser
+                # handles the same call, so retry this request with thinking on.
                 problem = f"the reply was empty although the model generated {self._last_tokens} tokens"
-                self._note(f"The model's reply arrived empty ({self._last_tokens} tokens generated). "
-                           "Asking it to answer again.")
+                retry = "Asking it to answer again"
+                if not self._think and self._last_tokens:
+                    self._think = True
+                    retry += " with thinking enabled"
+                self._note(f"The model's reply arrived empty ({self._last_tokens} tokens generated). {retry}.")
             if problem:
                 invalid += 1
                 # No call was decoded, so there is no call to attach a tool result to: tell the model directly.
@@ -197,7 +203,7 @@ class Agent:
         """Stream one model reply; return (content, thinking, final message dict)."""
         messages = self._context()
         tools = schemas(self.tool_names) if use_tools else None
-        generation = client.chat(model, messages, tools=tools, think=self.config.think,
+        generation = client.chat(model, messages, tools=tools, think=self._think,
                                  options={"num_ctx": self.config.context_tokens,
                                           "num_predict": MAX_TOKENS_PER_ROUND})
         self._generation = generation
