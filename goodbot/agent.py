@@ -151,8 +151,9 @@ class Agent:
 
             if problem:
                 invalid += 1
-                self._tool_message("invalid", {}, False, f"ERROR: Your tool call was not understood ({problem}). "
-                                   "Use the tool-calling interface with a JSON object of arguments.")
+                # No call was decoded, so there is no call to attach a tool result to: tell the model directly.
+                self._auto_message(f"[GoodBot] Your tool call was not understood ({problem}). Call the tool again "
+                                   "with a JSON object of arguments.", "invalid call")
                 if invalid >= MAX_INVALID_CALLS:
                     self._error("Stopped: the model produced too many malformed tool calls in a row.")
                     return "invalid"
@@ -162,10 +163,7 @@ class Agent:
                 if self.project and (self._last_failed or no_tools) and nudges < MAX_NUDGES:
                     # Small models often announce a plan or a fix and stop. One visible reminder is cheap.
                     nudges += 1
-                    nudge = NUDGE_NO_TOOLS if no_tools else NUDGE_FAILED
-                    self.store.add_message(self.conversation_id, "user", nudge, {"auto": True})
-                    self.emit("note", {"text": "GoodBot asked the model to continue: " +
-                                       ("no tool was used yet." if no_tools else "the last action failed.")})
+                    self._auto_message(NUDGE_NO_TOOLS if no_tools else NUDGE_FAILED, "reminder")
                     continue
                 return "finished"
 
@@ -339,6 +337,11 @@ class Agent:
         self._tools_used = True
         self.store.add_message(self.conversation_id, "tool", result, {"name": name, "ok": ok, "arguments": args})
         self.emit("tool_result", {"name": name, "ok": ok, "result": result})
+
+    def _auto_message(self, text, kind):
+        """Send GoodBot's own message to the model; shown to the user as a note."""
+        self.store.add_message(self.conversation_id, "user", text, {"auto": True, "kind": kind})
+        self.emit("note", {"text": f"GoodBot to model ({kind}): {text}"})
 
     def _note(self, text):
         self.store.add_message(self.conversation_id, "note", text, {"kind": "info"})

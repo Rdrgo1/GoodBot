@@ -467,7 +467,7 @@ class App:
         stamp = time.strftime("%H:%M", time.localtime(message["created"]))
         if role == "user":
             if meta.get("auto"):
-                self._write("\nGoodBot asked the model to continue (automatic reminder).\n", "note")
+                self._write(f"\nGoodBot to model ({meta.get('kind', 'reminder')}): {content}\n", "note")
                 return
             self._write("\nYou ", "user_head")
             self._write(stamp + "\n", "time")

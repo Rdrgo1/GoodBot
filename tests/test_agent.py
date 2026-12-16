@@ -77,10 +77,17 @@ class AgentTests(TempHome):
             agent, cid, path = self.make_agent(fake.url)
             self.assertEqual(agent.run("write a.txt"), "finished")
         self.assertEqual((path / "a.txt").read_text(), "fixed")
-        errors = [m["content"] for m in self.store.messages(cid) if m["role"] == "tool"][:3]
+        errors = [m["content"] for m in self.store.messages(cid) if m["role"] == "tool"][:2]
         self.assertIn("Missing argument 'content'", errors[0])
         self.assertIn("Unknown tool 'format_disk'", errors[1])
-        self.assertIn("not understood", errors[2])
+        auto = [m for m in self.store.messages(cid) if m["meta"].get("auto")]
+        self.assertIn("not understood", auto[0]["content"])
+        # Every tool message sent to the model follows an assistant message with a call.
+        sent = fake.requests[-1]["messages"]
+        for index, message in enumerate(sent):
+            if message["role"] == "tool":
+                previous = next(m for m in reversed(sent[:index]) if m["role"] != "tool")
+                self.assertTrue(previous.get("tool_calls"))
 
     def test_too_many_invalid_calls_stop_the_task(self):
         script = [{"tool_calls": [(f"nope{i}", {})]} for i in range(6)]

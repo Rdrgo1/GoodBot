@@ -55,7 +55,11 @@ def main():
         print(f"[{'PASS' if passed else 'FAIL'}] {number}. {name}: {detail}", flush=True)
 
     def reply(cid):
-        return [m for m in store.messages(cid) if m["role"] == "assistant"][-1]["content"]
+        replies = [m for m in store.messages(cid) if m["role"] == "assistant"]
+        if replies:
+            return replies[-1]["content"]
+        notes = [m["content"] for m in store.messages(cid) if m["role"] == "note"]
+        return "(no reply" + (f": {notes[-1]}" if notes else "") + ")"
 
     def check_tests(path):
         result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-v"], cwd=path,
