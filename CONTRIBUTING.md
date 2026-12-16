@@ -1,10 +1,15 @@
 # Contributing
 
-Use a disposable Git checkout and keep credentials, operational logs, model files, and private workspaces outside your changes. Read [AGENTS.md](AGENTS.md) and the [maintenance guide](MAINTENANCE.md) before editing.
+GoodBot 1.0 closes a development cycle; changes should keep it small.
+Bug fixes, clearer errors and better documentation are welcome. New features
+should solve a concrete problem in the existing workflow.
 
-1. Describe the affected workflow, risk, and verification approach.
-2. Make a focused change. Update the relevant docstrings and explain any changed security invariant near the implementation.
-3. Install the test requirements in a Python 3.12 virtual environment and run `.venv/bin/python -B -m unittest discover -p '*Tests.py' -v` on a Linux host with Bubblewrap namespaces enabled.
-4. Share the result and any limits on reproduction. For model-dependent changes, identify the model and settings and report failed as well as successful attempts.
+1. Read [AGENTS.md](AGENTS.md) and the [maintenance guide](MAINTENANCE.md).
+2. Describe the problem and how you will verify the fix.
+3. Make a focused change with tests. Use the fake Ollama server for agent
+   behavior; name the model and settings for any live-model observation,
+   including failures.
+4. Run `xvfb-run -a python3 -m unittest discover -s tests -t . -v` and report
+   which tests ran and which were skipped.
 
-Discuss dependency additions, security-control changes, and scope changes with maintainers before implementation. Report security issues through [SECURITY.md](SECURITY.md).
+Security issues: see [SECURITY.md](SECURITY.md).

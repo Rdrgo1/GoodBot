@@ -19,9 +19,26 @@ class ParseProblem(Exception):
     """Text that was meant as a tool call but could not be decoded."""
 
 
+def split_thinking(text: str) -> tuple:
+    """Separate reasoning from the answer. Returns (answer, reasoning).
+
+    Handles <think>...</think> blocks and also a lone closing </think>: some
+    "thinking-only" models get the opening tag from their prompt template, so
+    their content starts with bare reasoning and ends it with </think>.
+    """
+    text = text or ""
+    reasoning = []
+    if "</think>" in text and "<think>" not in text.split("</think>", 1)[0]:
+        head, text = text.split("</think>", 1)
+        reasoning.append(head)
+    for match in THINK_BLOCK.finditer(text):
+        reasoning.append(match.group(0)[7:].replace("</think>", ""))
+    return THINK_BLOCK.sub("", text).strip(), "\n".join(r.strip() for r in reasoning if r.strip())
+
+
 def strip_thinking(text: str) -> str:
-    """Remove <think>...</think> blocks some models put in their content."""
-    return THINK_BLOCK.sub("", text or "").strip()
+    """Return the answer without any reasoning blocks."""
+    return split_thinking(text)[0]
 
 
 def decode_arguments(raw):

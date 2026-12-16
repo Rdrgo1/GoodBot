@@ -1,73 +1,195 @@
-# GoodBot v0.1.0 — The People's Workforce
+# GoodBot
 
-> “More intelligence through organization, not just more hardware.”
+GoodBot is a small personal assistant for your Linux desktop. It talks to local
+models through [Ollama](https://ollama.com), remembers what you tell it to
+remember, and can work on software projects: it reads and writes files, runs
+programs and tests in a sandbox, and shows you every step it takes.
 
-GoodBot is an experimental local software-development assistant. Its durable workflow can turn a narrowly scoped assignment into a candidate patch and independently verify that patch. The current verifier supports one new standalone Python CLI per step, with exact expected output supplied by a trusted administrator.
+![GoodBot working on a project](docs/screenshots/project.png)
 
-## How it works
+## Philosophy
 
-The supervisor records each step and handoff in SQLite. **GoodBot** proposes source. **DebugBot** can diagnose a failed acceptance case and pass a hypothesis to GoodBot. **JanitorBot** can propose a documentation or formatting-only cleanup after verification. Each role has a typed output and a finite budget. The supervisor activates these roles on recorded events and they share one serialized Ollama inference slot.
+- **Local first.** Models, conversations, memories and projects stay on your
+  computer. No account, subscription or cloud API is required.
+- **Transparent.** Every tool call, file change and command (with its exit code
+  and output) appears in the transcript and in the Activity panel. Progress in
+  the status bar is the real round and elapsed time, not an animation.
+- **You stay in control.** Esc stops any answer or command. GoodBot asks before
+  running commands, never pushes to remote repositories, and commits only when
+  you ask.
+- **Small and dependable.** One Python package, standard library only. Ugly
+  but reliable: a dense, classic desktop window that starts fast.
 
-**GoodBot Academy** retrieves reviewed lessons using SQLite FTS5. Lessons and diagnoses enter model context as reference material. The independent verifier runs exact candidate bytes in fresh Bubblewrap environments and compares the result against protected expectations. Its receipt binds the base revision, task contract, and patch digest. [Architecture](docs/ARCHITECTURE.md) · [Academy curriculum](docs/ACADEMY.md)
+## Features
+
+| Area | What works |
+| --- | --- |
+| Conversation | Streaming chat with any installed Ollama model, model selector, history in a sidebar, new/rename/delete conversations, Stop (Esc) |
+| Memory | Short notes that GoodBot includes in every conversation. The model can save one when you ask it to remember something; you can view, edit and delete them in Tools > Memory |
+| Projects | Folders in `~/GoodBotProjects` (created with Git), or any existing folder opened as a project |
+| Tools | `list_dir`, `read_file`, `write_file`, `edit_file`, `search`, `run_command`, `run_tests`, `save_memory`, all with declared contracts and validation |
+| Safety | Paths cannot leave the project folder; commands run in Bubblewrap (no network, only the project writable, personal files hidden); approvals before commands |
+| Git | Status, diff (including new files), log and commit from the Git menu or panel |
+| Recovery | Invalid or malformed tool calls are returned to the model as errors it can correct; crashes, timeouts and failed programs are reported, never hidden |
 
 ## Requirements
 
-- Linux x86-64 with working user and network namespaces, Bubblewrap, util-linux `prlimit`, and Git.
-- Python 3.12 with `venv` and SQLite FTS5. The headless regression suite also uses pygame.
-- A local Ollama service at `127.0.0.1:11434` for live development. The regression suite and exact-patch verifier work without Ollama.
-- The benchmark host used an RTX 4060 with 8 GiB VRAM, a Ryzen 7 5700X, and 32 GiB RAM. CPU inference may be possible with Ollama. Its speed and supported model sizes depend on the host.
+- Linux (developed on Linux Mint 22 / Ubuntu 24.04). Python 3.10 or newer.
+- `python3-tk` for the window (`goodbot --cli` works without it).
+- `bubblewrap` for the command sandbox (recommended; without it every command
+  needs your approval and runs unsandboxed).
+- `git` for project history.
+- [Ollama](https://ollama.com) with at least one model. Models with tool
+  calling work best for projects; `qwen3:8b` is the reference model.
 
-## Install and test
-
-Start from a Git clone of the approved public repository. A source-archive download has no Git metadata. To run repository-bound tests or demos from an archive, initialize the unpacked source before installing:
-
-```sh
-git init -b main
-git add -- .
-git commit -m "Initialize GoodBot source snapshot"
-```
-
-Run from the repository root:
+On Linux Mint / Ubuntu:
 
 ```sh
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-```
-
-Install the test dependencies and run discovery across all suites:
-
-```sh
-.venv/bin/python -m pip install -r requirements-test.txt
-.venv/bin/python -B -m unittest discover -p '*Tests.py' -v
-```
-
-### Local models and development demos
-
-Install Ollama independently. Review the [Qwen3 8B license](https://ollama.com/library/qwen3:8b/blobs/d18a5cc71b84) before choosing to obtain the default model. GoodBot distributes source only. For the other evaluated models, see the upstream references and artifact-specific license caveats in [third-party notices](THIRD_PARTY_NOTICES.md).
-
-```sh
+sudo apt install python3-tk bubblewrap git
+curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen3:8b
-ollama list
-.venv/bin/python -B GoodBotBenchmark.py --base "$(git rev-parse HEAD)" --exam scope --model qwen3:8b --mode off
 ```
 
-A successful examination produces a patch and receipt in the printed run directory. For the live specialist demonstration, run DebugBot until its diagnosis is recorded, then use the printed journal path and run ID to start a fresh process:
+## Install
 
 ```sh
-.venv/bin/python -B GoodBotWorkforceDemo.py handoff --model qwen3:8b --thinking off
-.venv/bin/python -B GoodBotWorkforceDemo.py resume "$JOURNAL" 1
+git clone https://github.com/Rdrgo1/GoodBot.git
+cd GoodBot
+./install.sh
 ```
 
-Set `JOURNAL` to the printed path before running the second command. To explore the approval-based interactive CLI, run `.venv/bin/python -B GoodBot.py` and enter `/help`. [Benchmark reproduction and results](docs/BENCHMARKS.md)
+The installer copies GoodBot to `~/.local/share/goodbot/app`, creates the
+`goodbot` command in `~/.local/bin` and adds GoodBot to the applications menu.
+It installs no Python packages and needs no root. `./install.sh --uninstall`
+removes the program and keeps your data.
 
-## What the experiments showed
+To run without installing: `python3 -m goodbot` from the repository folder.
 
-Across twelve local model examinations, eleven candidates passed independent verification. In a separate two-assignment repair experiment, GoodBot alone and GoodBot with DebugBot each verified one assignment. Adding reviewed Academy lessons verified both and used more tokens. These small synthetic evaluations measure bounded repair and verification under local conditions. They do not establish general software-engineering competence. [Benchmark details](docs/BENCHMARKS.md)
+## Run
 
-## Security and development
+```sh
+goodbot          # desktop window
+goodbot --cli    # terminal interface (SSH, no display)
+```
 
-Generated programs run in Bubblewrap with a read-only candidate directory, isolated network, resource limits, and a bounded lifetime. The verifier keeps expected outputs outside the candidate process. The host, supervisor account, Git checkout, Python environment, and Ollama service are trusted. Limits include single-file candidate scope, non-exhaustive acceptance checks, and a lock that coordinates participating GoodBot callers only. [Security model and reporting](SECURITY.md)
+Where GoodBot keeps things:
 
-GoodBot development began with Operation Pong, an early local coding experiment. It grew into a workflow with exact-patch independent verification, then gained persistent specialist handoffs and reviewed Academy lessons. This release ships GoodBot, DebugBot, and JanitorBot. PlannerBot, TestBot, ReviewBot, and broader project support are planned. [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+| Path | Contents |
+| --- | --- |
+| `~/.config/goodbot/config.json` | Settings |
+| `~/.local/share/goodbot/goodbot.sqlite3` | Conversations, messages, memories |
+| `~/.local/share/goodbot/goodbot.log` | Application log |
+| `~/GoodBotProjects/` | Your projects (changeable in Settings) |
 
-GoodBot's original source is licensed under the [MIT License](LICENSE). Dependencies and models retain their own terms.
+## Using GoodBot
+
+**Chat.** Select *Chats* in the sidebar, type, press Enter (Shift+Enter for a
+new line). Code blocks are shown in a monospace box; Edit > Copy Last Code
+Block copies the latest one.
+
+**Memory.** Say "remember that I prefer short answers" and the model stores it,
+or add it yourself in Tools > Memory (Ctrl+M). Memories are plain text you can
+edit or delete at any time.
+
+**Work on a project.** File > New Project (Ctrl+Shift+N), then describe a
+task, for example:
+
+> Create calc.py with add, subtract, multiply and divide, and test_calc.py with
+> unittest tests. Run the tests and fix any failures.
+
+GoodBot inspects the folder, writes files, runs the tests and finishes with a
+*Task summary* listing created and modified files and every command with its
+exit code. Then you can:
+
+- review: Git > Diff (Ctrl+D) shows all changes, including new files;
+- accept: Git > Commit All;
+- ask for corrections: reply in the same conversation.
+
+**Approvals.** Settings > Approval chooses what needs confirmation:
+
+| Mode | File writes | Commands |
+| --- | --- | --- |
+| `ask` | ask | ask |
+| `auto-edit` (default) | automatic | ask |
+| `auto` | automatic | automatic in the sandbox; ask when there is no sandbox |
+
+The approval dialog shows the exact command or file content.
+*Approve All for This Request* stops asking until the current request ends.
+
+**Keyboard.** Enter send · Esc stop · Ctrl+N new conversation · Ctrl+Shift+N
+new project · Ctrl+O open folder · Ctrl+M memory · Ctrl+D diff · Ctrl+T run
+tests · Ctrl+J log panel · Ctrl+B side panel · Ctrl++ / Ctrl+- text size ·
+F5 refresh models · F2 rename · Delete delete conversation.
+
+## Settings
+
+Tools > Settings (Ctrl+,) or `~/.config/goodbot/config.json`:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `ollama_url` | `http://127.0.0.1:11434` | Ollama server |
+| `model` | first installed | Model name |
+| `projects_dir` | `~/GoodBotProjects` | Where new projects are created |
+| `approval` | `auto-edit` | See above |
+| `sandbox` | `auto` | `auto` uses Bubblewrap when it works, `off` disables it |
+| `think` | `false` | Ask hybrid reasoning models to think first (slower; reasoning shown in grey) |
+| `command_timeout` | `120` | Seconds before a command is killed |
+| `max_steps` | `24` | Model rounds per request |
+| `context_tokens` | `8192` | Context window requested from Ollama |
+
+## Limitations
+
+- Results depend on the model. Small models (1-4B parameters) often stop
+  early, write files in the wrong place or produce invalid calls. GoodBot
+  reports and recovers from these, but it cannot make a small model competent.
+  Use the largest tool-capable model your machine runs comfortably.
+- The sandbox needs unprivileged user namespaces (standard on Mint, Ubuntu,
+  Fedora and Debian). Inside the sandbox commands have no network access, so
+  `pip install` or `npm install` must be run by you in a terminal.
+- Programs run by the agent must exit on their own. Servers, GUIs and
+  interactive programs are killed at the timeout.
+- Path checks protect against mistakes, not against a hostile process already
+  running as your user. Use GoodBot on projects you trust.
+- One request runs at a time. Switching conversations is disabled while a
+  request runs.
+- The GUI has been tested with Tk 8.6 on X11 (Xvfb with Openbox) and in a
+  headless test suite; Wayland sessions work through XWayland.
+- Reasoning-only models ignore `think: false`; their reasoning is separated
+  from the answer and shown in grey, but it costs time.
+
+## Optional integrations
+
+None are required. GoodBot needs only a reachable Ollama server; it can point
+to Ollama on another machine through `ollama_url`. When Ollama is unavailable
+the status bar says so, chat requests fail with a clear message, and memory,
+projects, Git and tests keep working. There is no Codex or cloud integration in
+this release.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests -t . -v               # 60 tests; GUI tests skip without a display
+xvfb-run -a python3 -m unittest discover -s tests -t . -v   # include the GUI tests
+python3 -m tests.acceptance --model qwen3:8b                # scenarios against a real model
+```
+
+The unit tests use a scripted fake Ollama server and need no model. Sandbox
+tests skip when Bubblewrap cannot run. See
+[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) for the latest acceptance results.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): modules, data flow and design decisions
+- [History](docs/HISTORY.md): how GoodBot got here, and what v0.1.0 measured
+- [Acceptance report](docs/ACCEPTANCE.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+
+## Credits
+
+Created by Rodrigo de Oliveira. Earlier versions were developed as AIAgent,
+GoodBotDev and GoodBot II. The 1.0 consolidation was done with the help of
+Claude (Anthropic). GoodBot relies on [Ollama](https://ollama.com) and on the
+open models you choose to run; each keeps its own license.
+
+## License
+
+[MIT](LICENSE) © 2026 Rodrigo de Oliveira.

@@ -100,6 +100,15 @@ class ToolCallParsingTests(unittest.TestCase):
                 self.assertEqual(calls, [("list_dir", {"path": "."})])
                 self.assertNotIn("list_dir", rest)
 
+    def test_reasoning_is_separated_from_the_answer(self):
+        self.assertEqual(toolcalls.split_thinking("<think>plan</think>Answer"), ("Answer", "plan"))
+        self.assertEqual(toolcalls.split_thinking("Okay, let me think.\n</think>\n\nAnswer"),
+                         ("Answer", "Okay, let me think."))
+        self.assertEqual(toolcalls.split_thinking("No reasoning here."), ("No reasoning here.", ""))
+        calls, rest = toolcalls.text_calls('reasoning</think><tool_call>{"name": "list_dir", "arguments": {}}</tool_call>',
+                                           self.KNOWN)
+        self.assertEqual(calls, [("list_dir", {})])
+
     def test_plain_text_and_unknown_names_are_not_calls(self):
         for text in ("Hello there", 'Example: {"name": "rm_rf", "arguments": {}}', "```python\nprint(1)\n```"):
             self.assertEqual(toolcalls.text_calls(text, self.KNOWN)[0], [])

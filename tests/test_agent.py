@@ -132,6 +132,16 @@ class AgentTests(TempHome):
         self.assertIn("Unexpected argument(s) ['verbose']", tools[0]["content"])
         self.assertIn("42", tools[1]["content"])
 
+    def test_one_reminder_when_project_request_uses_no_tools(self):
+        script = [{"content": "I will edit the file."},
+                  {"tool_calls": [("write_file", {"path": "a.txt", "content": "x"})]},
+                  {"content": "Done."}]
+        with FakeOllama(script) as fake:
+            agent, cid, path = self.make_agent(fake.url)
+            self.assertEqual(agent.run("edit"), "finished")
+        self.assertTrue((path / "a.txt").exists())
+        self.assertIn("not used any tool", fake.requests[1]["messages"][-1]["content"])
+
     def test_denied_action_is_not_executed(self):
         self.config.approval = "ask"
         script = [{"tool_calls": [("write_file", {"path": "a.txt", "content": "x"})]},

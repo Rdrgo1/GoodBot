@@ -1,16 +1,41 @@
 # Security
 
-Report suspected vulnerabilities privately to the repository maintainers through GitHub's **Report a vulnerability** action if enabled. Otherwise, request a private maintainer channel before sharing reproduction details. Share a minimal sanitized reproduction and affected version. Keep secrets, raw journals, and exploit details out of public issues.
+Report suspected vulnerabilities privately through GitHub's **Report a
+vulnerability** button on the repository, if enabled, or ask the maintainer
+for a private channel. Include a minimal reproduction and the GoodBot version.
+Keep secrets and personal data out of public issues.
 
-GoodBot is experimental. Run it as an ordinary user in a disposable development checkout with a trusted host, trusted interpreter and dependencies, and a trusted local Ollama service.
+## What GoodBot protects against
 
-## Boundaries
+GoodBot lets a language model edit files and run commands. Models make
+mistakes and can be steered by text inside files they read. GoodBot limits
+the damage:
 
-- The durable worker proposes one new `examples/*.py` path. The supervisor checks the proposal against the recorded base and allowed path. It never applies the candidate to the source checkout.
-- Verification uses fresh per-case Bubblewrap workspaces. The workspace and selected runtime mounts are read-only, the environment is cleared, and the generated program runs in an isolated network namespace under resource limits.
-- Protected expected outputs and the supervisor journal stay outside the candidate sandbox. Model output, retrieved lessons, and specialist diagnoses are reference data. Only the independent verifier can produce a verified receipt.
-- The interactive CLI has its own mode and confirmation controls. Always inspect workspace actions and use a disposable environment.
+- **Path containment.** File tools resolve every path (following symlinks)
+  and refuse anything outside the project folder or inside `.git`.
+- **Command sandbox.** With Bubblewrap, commands see a read-only system,
+  empty `/home`, `/root`, `/tmp` and `/run`, the project folder read-write,
+  no network, and a cleared environment (no tokens or API keys from your
+  shell). Commands are killed with their whole process group at the timeout or
+  when you press Stop.
+- **Approval.** By default commands need your approval; in `ask` mode file
+  writes do too. Without a working sandbox every command needs approval,
+  whatever the setting.
+- **No silent publishing.** GoodBot never pushes, changes remotes or rewrites
+  Git history. Commits happen only from the Git menu.
+- **Bounded input.** Tool arguments are validated; file sizes, output sizes,
+  rounds and repeated or invalid calls are limited.
 
 ## Known limits
 
-Bubblewrap depends on the Linux kernel and the trusted mounted runtime. Workspace path checks assume a trusted workspace root and are not a race-free transaction against another hostile host process. The same-account Git, journal, and logs are inside the trust boundary. The inference lock covers cooperating GoodBot clients, and server-side teardown after a killed client has not been measured. Acceptance cases check stated behavior only. Administrator review still governs deployment.
+- Path checks are not race-free against another process running as your user
+  that changes the project folder at the same moment.
+- Inside the sandbox a command can still modify or delete anything in the
+  project folder. Commit before large tasks; review with Git > Diff.
+- With the sandbox off (or unavailable) an approved command runs with your full
+  user permissions.
+- Bubblewrap relies on unprivileged user namespaces and on the kernel's
+  isolation. GoodBot checks at startup that a sandbox can be created and shows
+  the result in the status bar.
+- The Ollama server is trusted. Do not point `ollama_url` at a server you do
+  not control.

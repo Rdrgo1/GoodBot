@@ -452,7 +452,7 @@ class App:
         stamp = time.strftime("%H:%M", time.localtime(message["created"]))
         if role == "user":
             if meta.get("auto"):
-                self._write("\nGoodBot asked the model to continue after a failed command.\n", "note")
+                self._write("\nGoodBot asked the model to continue (automatic reminder).\n", "note")
                 return
             self._write("\nYou ", "user_head")
             self._write(stamp + "\n", "time")
@@ -618,6 +618,7 @@ class App:
                 self.text.mark_set("stream", "end-1c")
                 self.text.mark_gravity("stream", "left")
                 self.streamed_thinking = False
+                self.stream_text, self.stream_think_done = "", False
         elif kind == "thinking" and visible:
             if not getattr(self, "streamed_thinking", False):
                 self._write("Thinking: ", "note")
@@ -625,6 +626,11 @@ class App:
             self._write(data["text"], "thinking")
         elif kind == "text" and visible:
             self._write(data["text"])
+            self.stream_text = getattr(self, "stream_text", "") + data["text"]
+            if "</think>" in self.stream_text and not getattr(self, "stream_think_done", False):
+                # Bare reasoning from a thinking-only model: dim what came before </think>.
+                self.stream_think_done = True
+                self.text.tag_add("thinking", "stream", "end")
         elif kind == "assistant_done" and visible:
             # Replace the raw streamed text with the formatted final reply.
             follow = self.text.yview()[1] >= 0.999

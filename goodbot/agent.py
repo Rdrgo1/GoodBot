@@ -25,16 +25,18 @@ from .tools import CHAT_TOOLS, TOOL_SPECS, ToolError, Workspace, schemas, usage,
 MAX_INVALID_CALLS = 4  # consecutive malformed calls before GoodBot stops the task
 MAX_REPEATS = 3  # identical consecutive calls before GoodBot stops a loop
 MAX_MEMORY_PROMPT_CHARS = 4000
-MAX_NUDGES = 1  # automatic "continue" reminders per request after a failed step
-NUDGE = ("[GoodBot] Your last action failed. Continue: fix the problem with the tools and try again. "
-         "If you cannot fix it, explain why.")
+MAX_NUDGES = 1  # automatic "continue" reminders per request (small models often stop early)
+NUDGE_FAILED = ("[GoodBot] Your last action failed. Continue: fix the problem with the tools and try again. "
+                "If you cannot fix it, explain why.")
+NUDGE_NO_TOOLS = ("[GoodBot] You have not used any tool yet. If the request needs files to be read, "
+                  "changed or run, call the tools now. If it does not, repeat your answer.")
 
 IDENTITY = ("You are GoodBot, a personal assistant running locally on the user's computer. "
             "Be direct, accurate and brief. Never invent results of actions you did not perform.")
 
-CHAT_RULES = ("In this conversation you cannot read files or run commands; if the user needs that, "
-              "tell them to open or create a project in GoodBot. When the user asks you to remember "
-              "something, call the save_memory tool.")
+CHAT_RULES = ("Answer questions, write text and code, and help the user think. This conversation has no "
+              "access to the user's files or commands; for work on files, the user can open or create a "
+              "project in GoodBot. When the user asks you to remember something, call the save_memory tool.")
 
 PROJECT_RULES = """You are working in the project "{name}" (folder {path}).
 Use the tools to do the work. The project folder is the current directory: use paths like "main.py" or "src/app.py", and do not create a subfolder named after the project.
@@ -65,6 +67,7 @@ class Agent:
         self._generation = None
         self._approve_all = False
         self._last_failed = False  # did the most recent tool step fail?
+        self._tools_used = False  # has any tool call been made in this request?
         conversation = store.conversation(conversation_id)
         if conversation is None:
             raise ValueError("Conversation does not exist.")
@@ -131,7 +134,8 @@ class Agent:
                 content, thinking, message = self._generate(client, model, False)
 
             calls = toolcalls.native_calls(message)
-            visible = toolcalls.strip_thinking(content)
+            visible, hidden = toolcalls.split_thinking(content)
+            thinking = "\n".join(part for part in (thinking, hidden) if part)
             problem = None
             if not calls and use_tools:
                 try:
@@ -152,11 +156,14 @@ class Agent:
                     return "invalid"
                 continue
             if not calls:
-                if self.project and self._last_failed and nudges < MAX_NUDGES:
-                    # Small models often announce a fix and stop. One visible reminder is cheap.
+                no_tools = not self._tools_used
+                if self.project and (self._last_failed or no_tools) and nudges < MAX_NUDGES:
+                    # Small models often announce a plan or a fix and stop. One visible reminder is cheap.
                     nudges += 1
-                    self.store.add_message(self.conversation_id, "user", NUDGE, {"auto": True})
-                    self.emit("note", {"text": "The last action failed; GoodBot asked the model to continue."})
+                    nudge = NUDGE_NO_TOOLS if no_tools else NUDGE_FAILED
+                    self.store.add_message(self.conversation_id, "user", nudge, {"auto": True})
+                    self.emit("note", {"text": "GoodBot asked the model to continue: " +
+                                       ("no tool was used yet." if no_tools else "the last action failed.")})
                     continue
                 return "finished"
 
@@ -320,6 +327,7 @@ class Agent:
 
     def _tool_message(self, name, args, ok, result):
         self._last_failed = not ok
+        self._tools_used = True
         self.store.add_message(self.conversation_id, "tool", result, {"name": name, "ok": ok, "arguments": args})
         self.emit("tool_result", {"name": name, "ok": ok, "result": result})
 
