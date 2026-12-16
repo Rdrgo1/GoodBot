@@ -76,6 +76,9 @@ class WorkspaceTests(TempHome):
     def test_absolute_path_inside_project_is_accepted(self):
         self.ws.tool_write_file("a.txt", "ok")
         self.assertEqual(self.ws.tool_read_file(str(self.root / "a.txt")), "ok")
+        # The same path without its leading slash, as small models write it.
+        self.ws.tool_write_file(str(self.root / "b.txt").lstrip("/"), "ok")
+        self.assertTrue((self.root / "b.txt").is_file())
 
     def test_missing_files_and_directories(self):
         with self.assertRaisesRegex(ToolError, "does not exist"):

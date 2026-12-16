@@ -99,6 +99,7 @@ class App:
             style.theme_use("clam")  # identical look on every desktop environment
         style.configure("Treeview", rowheight=int(self.font.metrics("linespace") * 1.35))
         style.configure("Status.TLabel", padding=(6, 1))
+        style.configure("Small.TButton", padding=(4, 1), width=0)
         style.configure("Bad.TLabel", foreground=COLORS["error"], padding=(6, 1))
         style.configure("Good.TLabel", foreground=COLORS["bot"], padding=(6, 1))
 
@@ -250,9 +251,10 @@ class App:
 
         gitframe = ttk.Frame(self.side)
         gitbar = ttk.Frame(gitframe)
-        for label, action in (("Status", "status"), ("Diff", "diff"), ("Log", "log"), ("Commit...", "commit")):
-            ttk.Button(gitbar, text=label, width=8, command=lambda a=action: self.git_action(a)).pack(side="left", padx=1)
-        ttk.Button(gitbar, text="Tests", width=6, command=self.run_tests).pack(side="left", padx=1)
+        for label, action in (("Status", "status"), ("Diff", "diff"), ("Log", "log"), ("Commit", "commit")):
+            ttk.Button(gitbar, text=label, style="Small.TButton",
+                       command=lambda a=action: self.git_action(a)).pack(side="left", padx=1)
+        ttk.Button(gitbar, text="Tests", style="Small.TButton", command=self.run_tests).pack(side="left", padx=1)
         gitbar.pack(fill="x", pady=2)
         self.git_text = self._readonly_text(gitframe, mono=True)
         self.git_text.master.pack(fill="both", expand=True)
@@ -314,7 +316,7 @@ class App:
         t.tag_configure("note", foreground=COLORS["muted"], font=self.font_small, spacing1=4)
         t.tag_configure("error", foreground=COLORS["error"], font=self.font_bold, spacing1=4)
         t.tag_configure("summary", font=self.font_mono_small, background=COLORS["summary_bg"], lmargin1=4,
-                        lmargin2=4, spacing1=6)
+                        lmargin2=4, spacing1=0, spacing3=0, wrap="word")
         t.tag_raise("sel")
 
     def _keys(self):

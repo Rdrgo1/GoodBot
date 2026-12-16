@@ -40,7 +40,7 @@ CHAT_RULES = ("Answer questions, write text and code, and help the user think. T
               "access to the user's files or commands; for work on files, the user can open or create a "
               "project in GoodBot. When the user asks you to remember something, call the save_memory tool.")
 
-PROJECT_RULES = """You are working in the project "{name}" (folder {path}).
+PROJECT_RULES = """You are working in the project "{name}".
 Use the tools to do the work. The project folder is the current directory: use paths like "main.py" or "src/app.py", and do not create a subfolder named after the project.
 - Inspect before changing: list_dir and read_file.
 - Change files with write_file (whole file) or edit_file (exact unique replacement).

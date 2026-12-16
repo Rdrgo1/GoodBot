@@ -125,6 +125,10 @@ class Workspace:
         if not isinstance(relative, str) or not relative.strip():
             raise ToolError("Path is empty.")
         candidate = Path(relative.strip())
+        # Models sometimes repeat the project's absolute path without its leading "/".
+        root_text = str(self.root).lstrip("/")
+        if not candidate.is_absolute() and (str(candidate) == root_text or str(candidate).startswith(root_text + "/")):
+            candidate = Path("/" + str(candidate))
         if candidate.is_absolute():
             # Accept absolute paths only when they already point inside the project.
             try:
