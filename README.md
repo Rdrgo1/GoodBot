@@ -168,7 +168,7 @@ this release.
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -t . -v               # 60 tests; GUI tests skip without a display
+python3 -m unittest discover -s tests -t . -v               # 65 tests; GUI tests skip without a display
 xvfb-run -a python3 -m unittest discover -s tests -t . -v   # include the GUI tests
 python3 -m tests.acceptance --model qwen3:8b                # scenarios against a real model
 ```

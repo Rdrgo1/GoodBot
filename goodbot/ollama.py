@@ -50,11 +50,23 @@ class Client:
 
     def _open(self, method, path, body=None, timeout=CONNECT_TIMEOUT):
         connection = self._connection(timeout)
+        sent = False
         try:
             data = json.dumps(body).encode() if body is not None else None
             connection.request(method, path, body=data, headers={"Content-Type": "application/json"})
+            sent = True
             response = connection.getresponse()
-        except (ConnectionError, socket.timeout, OSError) as error:
+        except socket.timeout as error:
+            # Ollama sends no headers until the prompt is processed, so on a slow
+            # machine a long context can time out here although the server is up.
+            connection.close()
+            if not sent:
+                raise OllamaUnavailable(f"Cannot reach Ollama at {self.url} (timed out).") from error
+            raise OllamaError(
+                f"Ollama did not answer within {timeout} seconds. The model may be too slow "
+                "for this context size; try a smaller model, a shorter conversation or a "
+                "smaller context in Settings.") from error
+        except (ConnectionError, OSError) as error:
             connection.close()
             raise OllamaUnavailable(
                 f"Cannot reach Ollama at {self.url} ({error}). Start it with 'ollama serve' "
@@ -144,6 +156,8 @@ class Generation:
                 except (OSError, http.client.HTTPException, ValueError) as error:
                     if self.cancelled:
                         raise Cancelled() from None
+                    if isinstance(error, socket.timeout):
+                        raise OllamaError(f"Ollama sent nothing for {READ_TIMEOUT} seconds; giving up.") from error
                     raise OllamaError(f"Connection to Ollama was lost: {error}") from error
                 if self.cancelled:
                     raise Cancelled()

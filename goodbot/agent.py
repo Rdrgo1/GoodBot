@@ -70,6 +70,7 @@ class Agent:
         self._approve_all = False
         self._last_failed = False  # did the most recent tool step fail?
         self._tools_used = False  # has any tool call been made in this request?
+        self._last_tokens = 0  # tokens the model generated in the latest round
         conversation = store.conversation(conversation_id)
         if conversation is None:
             raise ValueError("Conversation does not exist.")
@@ -149,11 +150,17 @@ class Agent:
                                    {"tool_calls": stored_calls, "thinking": thinking[:20000], "model": model})
             self.emit("assistant_done", {"content": visible, "has_calls": bool(calls)})
 
+            if not problem and not calls and not visible.strip():
+                # Seen with qwen3:8b: tokens were generated, but Ollama's tool-call parser
+                # dropped them and the reply arrived empty. Say so and ask again.
+                problem = f"the reply was empty although the model generated {self._last_tokens} tokens"
+                self._note(f"The model's reply arrived empty ({self._last_tokens} tokens generated). "
+                           "Asking it to answer again.")
             if problem:
                 invalid += 1
                 # No call was decoded, so there is no call to attach a tool result to: tell the model directly.
-                self._auto_message(f"[GoodBot] Your tool call was not understood ({problem}). Call the tool again "
-                                   "with a JSON object of arguments.", "invalid call")
+                self._auto_message(f"[GoodBot] Your last reply could not be used ({problem}). Call the tool "
+                                   "again with a JSON object of arguments, or answer in plain text.", "invalid reply")
                 if invalid >= MAX_INVALID_CALLS:
                     self._error("Stopped: the model produced too many malformed tool calls in a row.")
                     return "invalid"
@@ -222,6 +229,7 @@ class Agent:
                 rate = f", {tokens / seconds:.1f} tokens/s" if seconds else ""
                 self.emit("stats", {"text": f"{tokens} tokens{rate}"})
         self._generation = None
+        self._last_tokens = tokens
         return "".join(content), "".join(thinking), {"tool_calls": calls}
 
     def _execute(self, name, arguments):

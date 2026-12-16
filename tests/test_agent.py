@@ -81,13 +81,20 @@ class AgentTests(TempHome):
         self.assertIn("Missing argument 'content'", errors[0])
         self.assertIn("Unknown tool 'format_disk'", errors[1])
         auto = [m for m in self.store.messages(cid) if m["meta"].get("auto")]
-        self.assertIn("not understood", auto[0]["content"])
+        self.assertIn("could not be used", auto[0]["content"])
         # Every tool message sent to the model follows an assistant message with a call.
         sent = fake.requests[-1]["messages"]
         for index, message in enumerate(sent):
             if message["role"] == "tool":
                 previous = next(m for m in reversed(sent[:index]) if m["role"] != "tool")
                 self.assertTrue(previous.get("tool_calls"))
+
+    def test_empty_reply_is_reported_and_retried(self):
+        with FakeOllama([{"content": ""}, {"content": "Here it is."}]) as fake:
+            agent, cid, _ = self.make_agent(fake.url)
+            self.assertEqual(agent.run("x"), "finished")
+        self.assertIn("arrived empty", " ".join(d["text"] for k, d in self.events if k == "note"))
+        self.assertIn("could not be used", fake.requests[1]["messages"][-1]["content"])
 
     def test_too_many_invalid_calls_stop_the_task(self):
         script = [{"tool_calls": [(f"nope{i}", {})]} for i in range(6)]

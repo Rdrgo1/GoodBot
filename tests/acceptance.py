@@ -174,7 +174,7 @@ def main():
     passed = sum(1 for r in results if r[2] == "PASS")
     print(f"\n{passed}/{len(results)} checks passed with {args.model}.")
     if args.report:
-        lines = [f"| # | Scenario | Result | Evidence |", "|---|---|---|---|"]
+        lines = ["| # | Scenario | Result | Evidence |", "|---|---|---|---|"]
         lines += [f"| {n} | {name} | {status} | {detail.replace('|', '/')} |" for n, name, status, detail in results]
         Path(args.report).write_text("\n".join(lines) + "\n")
     return 0 if passed == len(results) else 1

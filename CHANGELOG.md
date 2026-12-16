@@ -24,7 +24,7 @@ for why.
 - Task summary after project work: changed files, commands and exit codes,
   `git diff --stat`. Git status, diff (including new files), log and commit.
 - `install.sh` for a per-user installation with a menu entry; no root, no pip.
-- 60 automated tests (fake Ollama server, sandbox, Git, Tk GUI under Xvfb) and
+- 65 automated tests (fake Ollama server, sandbox, Git, Tk GUI under Xvfb) and
   a live-model acceptance script.
 
 ### Changed

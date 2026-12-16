@@ -1,7 +1,7 @@
 # Architecture
 
 GoodBot 1.0 is one Python package, `goodbot/`, using only the standard
-library. About 2,000 lines, one process, one database.
+library: about 3,100 lines (a third of it the window), one process, one database.
 
 ```text
  gui.py (Tk thread) ──queue──┐          cli.py (terminal)

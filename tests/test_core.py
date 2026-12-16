@@ -141,3 +141,33 @@ class GitTests(TempHome):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OllamaTimeoutTests(unittest.TestCase):
+    """A slow server is reported as slow, not as unreachable."""
+
+    def test_silent_server_is_reported_as_slow(self):
+        import socket
+        from unittest import mock
+        from goodbot import ollama
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        self.addCleanup(listener.close)
+        client = ollama.Client(f"http://127.0.0.1:{listener.getsockname()[1]}")
+        with mock.patch.object(ollama, "READ_TIMEOUT", 0.5):
+            generation = client.chat("m", [{"role": "user", "content": "hi"}])
+            with self.assertRaises(ollama.OllamaError) as caught:
+                list(generation)
+        self.assertNotIsInstance(caught.exception, ollama.OllamaUnavailable)
+        self.assertIn("did not answer within", str(caught.exception))
+
+    def test_closed_port_is_unavailable(self):
+        import socket
+        from goodbot import ollama
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        with self.assertRaises(ollama.OllamaUnavailable):
+            ollama.Client(f"http://127.0.0.1:{port}").models()
