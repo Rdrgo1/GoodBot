@@ -25,8 +25,8 @@ from .tools import CHAT_TOOLS, TOOL_SPECS, ToolError, Workspace, schemas, usage,
 MAX_INVALID_CALLS = 4  # consecutive malformed calls before GoodBot stops the task
 MAX_REPEATS = 3  # identical consecutive calls before GoodBot stops a loop
 MAX_MEMORY_PROMPT_CHARS = 4000
-MAX_NUDGES = 1  # automatic "continue" reminders per request after a failed command
-NUDGE = ("[GoodBot] The last command failed. Continue: fix the problem with the tools and run it again. "
+MAX_NUDGES = 1  # automatic "continue" reminders per request after a failed step
+NUDGE = ("[GoodBot] Your last action failed. Continue: fix the problem with the tools and try again. "
          "If you cannot fix it, explain why.")
 
 IDENTITY = ("You are GoodBot, a personal assistant running locally on the user's computer. "
@@ -37,7 +37,7 @@ CHAT_RULES = ("In this conversation you cannot read files or run commands; if th
               "something, call the save_memory tool.")
 
 PROJECT_RULES = """You are working in the project "{name}" (folder {path}).
-Use the tools to do the work; all paths are relative to the project root.
+Use the tools to do the work. The project folder is the current directory: use paths like "main.py" or "src/app.py", and do not create a subfolder named after the project.
 - Inspect before changing: list_dir and read_file.
 - Change files with write_file (whole file) or edit_file (exact unique replacement).
 - Check your work with run_command or run_tests. Programs run without network and must exit on their own; never start servers, GUIs or interactive programs.
@@ -64,6 +64,7 @@ class Agent:
         self.cancel_event = threading.Event()
         self._generation = None
         self._approve_all = False
+        self._last_failed = False  # did the most recent tool step fail?
         conversation = store.conversation(conversation_id)
         if conversation is None:
             raise ValueError("Conversation does not exist.")
@@ -151,11 +152,11 @@ class Agent:
                     return "invalid"
                 continue
             if not calls:
-                if self._last_command_failed() and nudges < MAX_NUDGES:
+                if self.project and self._last_failed and nudges < MAX_NUDGES:
                     # Small models often announce a fix and stop. One visible reminder is cheap.
                     nudges += 1
                     self.store.add_message(self.conversation_id, "user", NUDGE, {"auto": True})
-                    self.emit("note", {"text": "The last command failed; GoodBot asked the model to continue."})
+                    self.emit("note", {"text": "The last action failed; GoodBot asked the model to continue."})
                     continue
                 return "finished"
 
@@ -309,10 +310,6 @@ class Agent:
             raise OllamaError("Ollama has no models installed. Run 'ollama pull qwen3:8b' (or another model).")
         return models[0]
 
-    def _last_command_failed(self):
-        commands = self.workspace.commands
-        return bool(commands) and commands[-1][1] != 0
-
     def _check_cancel(self):
         if self.cancel_event.is_set():
             raise Cancelled()
@@ -322,6 +319,7 @@ class Agent:
         self.emit("memory", {})
 
     def _tool_message(self, name, args, ok, result):
+        self._last_failed = not ok
         self.store.add_message(self.conversation_id, "tool", result, {"name": name, "ok": ok, "arguments": args})
         self.emit("tool_result", {"name": name, "ok": ok, "result": result})
 

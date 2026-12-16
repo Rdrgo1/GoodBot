@@ -42,7 +42,9 @@ TOOL_SPECS = {
     "run_command": ("Run a shell command in the project folder and return its exit code and output. "
                     "No network access. Commands must finish on their own (no interactive programs).",
                     {"command": ("string", True, "The shell command, e.g. 'python3 main.py'.")}, "command"),
-    "run_tests": ("Run the project's test suite (auto-detected) and return the result.", {}, "command"),
+    "run_tests": ("Run the project's test suite and return the result. Without a command the test runner "
+                  "is detected automatically (unittest, pytest, npm, make, cargo, go).",
+                  {"command": ("string", False, "Optional explicit test command.")}, "command"),
     "save_memory": ("Store a short fact about the user or their preferences for future conversations.",
                     {"text": ("string", True, "The fact to remember, one sentence.")}, "memory"),
 }
@@ -243,8 +245,8 @@ class Workspace:
         self.commands.append((command, report["exit_code"]))
         return format_report(command, report)
 
-    def tool_run_tests(self):
-        command = sandbox.detect_test_command(self.root)
+    def tool_run_tests(self, command=None):
+        command = command or sandbox.detect_test_command(self.root)
         if not command:
             raise ToolError("No test suite detected (no package.json, Makefile test target, Cargo.toml, "
                             "go.mod or Python files). Use run_command with an explicit command.")

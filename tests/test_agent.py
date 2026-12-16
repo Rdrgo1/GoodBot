@@ -118,7 +118,19 @@ class AgentTests(TempHome):
             agent, cid, _ = self.make_agent(fake.url)
             self.assertEqual(agent.run("x"), "finished")
         self.assertEqual(len(fake.requests), 3)
-        self.assertIn("last command failed", fake.requests[2]["messages"][-1]["content"])
+        self.assertIn("last action failed", fake.requests[2]["messages"][-1]["content"])
+
+    def test_one_reminder_after_invalid_call_and_run_tests_command(self):
+        script = [{"tool_calls": [("run_tests", {"command": "python3 -c 'print(42)'", "verbose": True})]},
+                  {"content": "ERROR: Unexpected argument."},
+                  {"tool_calls": [("run_tests", {"command": "python3 -c 'print(42)'"})]},
+                  {"content": "Tests printed 42."}]
+        with FakeOllama(script) as fake:
+            agent, cid, _ = self.make_agent(fake.url)
+            self.assertEqual(agent.run("x"), "finished")
+        tools = [m for m in self.store.messages(cid) if m["role"] == "tool"]
+        self.assertIn("Unexpected argument(s) ['verbose']", tools[0]["content"])
+        self.assertIn("42", tools[1]["content"])
 
     def test_denied_action_is_not_executed(self):
         self.config.approval = "ask"
